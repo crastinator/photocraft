@@ -133,11 +133,8 @@ pub(crate) fn path_target(app: &PhotocraftApp, x: f64, y: f64) -> Option<PathCli
     }
     let shape_path = crate::vector_ui::active_shape_path(app);
     let doc = &app.session.active()?.doc;
-    let selected = match app.ui.selected_path.as_deref() {
-        Some("work") => doc.work_path.as_ref().map(|w| (w, PathSource::Work)),
-        Some(name) => doc.paths.iter().find(|n| n.name == name).map(|n| (&n.path, PathSource::Saved(name.to_owned()))),
-        None => None,
-    };
+    let work_shown = app.ui.selected_path.as_deref() == Some("work");
+    let selected = doc.work_path.as_ref().map(|w| (w, PathSource::Work));
     // The canvas hover runs this every frame and `hit` samples every segment, so a path with more
     // anchors than this is not a click target (the click and the pointer agree: plain point
     // text). 4096 anchors is far beyond hand-drawn paths and shapes yet keeps a frame cheap, and
@@ -166,7 +163,7 @@ pub(crate) fn path_target(app: &PhotocraftApp, x: f64, y: f64) -> Option<PathCli
         if let Some(c) = outline(path, &source) {
             return Some(c);
         }
-        if inside(path) {
+        if inside(path) && (source != PathSource::Work || work_shown) {
             return Some(PathClick::Area { source });
         }
     }
