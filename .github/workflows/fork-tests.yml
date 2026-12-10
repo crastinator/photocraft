@@ -1,0 +1,44 @@
+name: Fork tests
+
+# Fork-only. A `ci/<branch>` push is a fix branch plus one commit carrying this file and
+# .github/fork-ci.env (what to test). `fork-ci` is the fork's default branch: its runs fill the
+# dependency cache the ci/ branches restore.
+on:
+  push:
+    branches: ["ci/**", "fork-ci"]
+  workflow_dispatch:
+
+concurrency:
+  group: fork-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event.repository.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: storytold/craft-common-actions/actions/gate-setup@main
+        with:
+          craft-fonts-ref: cc9269cd8d8258785dac603fba3122e5d2556795
+          toolchain: "1.100.0"
+          targets: wasm32-unknown-unknown
+          tools: cargo-nextest@0.9.150
+          dev-debug: "0"
+          packages: >-
+            libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev
+            libgtk-3-dev mesa-vulkan-drivers libvulkan1
+          env: |
+            PHOTOCRAFT_NO_PRINT=1
+            LPDEST=photocraft-no-such-printer
+            CARGO_PROFILE_TEST_STRIP=symbols
+            RAYON_NUM_THREADS=4
+          cache-job: fork
+          cache-save: ${{ github.ref_name == github.event.repository.default_branch }}
+      - run: bash .github/fork-ci.sh
