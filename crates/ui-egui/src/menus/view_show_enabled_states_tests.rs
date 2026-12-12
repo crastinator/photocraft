@@ -189,3 +189,16 @@ fn automation_refuses_a_greyed_item_and_leaves_its_flag() {
     assert!(!reply.to_string().contains("not available"), "{reply}");
     assert!(!app.ui.view.show.notes);
 }
+
+#[test]
+fn engine_execute_refuses_a_greyed_item_and_leaves_its_flag() {
+    let mut app = with_document();
+    let reply = control(&mut app, "engine.execute", json!({"command": "view.show.notes"}));
+    assert!(reply.to_string().contains("not available"), "{reply}");
+    assert!(app.ui.view.show.notes);
+
+    app.run("notes.add", json!({"x": 30, "y": 30})).unwrap();
+    let reply = control(&mut app, "engine.execute", json!({"command": "view.show.notes"}));
+    assert!(!reply.to_string().contains("not available"), "{reply}");
+    assert!(!app.ui.view.show.notes);
+}
